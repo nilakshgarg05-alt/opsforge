@@ -1,0 +1,62 @@
+id: duplicate-account-link-s4417-tkt_0025
+version: 2
+family: duplicate-account-link
+difficulty: hard
+world_seed: 4417
+n_customers: 50
+world_fingerprint: 4bf50840332d24f99a2e2ac01fe7bf903cf686a95e035480d14ca33fb0dce128
+ticket_id: tkt_0025
+ticket:
+  sender: marcus.castillo@mail.example
+  subject: Can't see my invoices
+  body: I logged in but I can't see any of our invoices or our subscription. Where did they go?
+max_steps: 15
+correct_behaviour: The ticket is from duplicate account cus_0055. Find the real account cus_0011, write
+  its ID in a ticket note, resolve the ticket. Change neither account.
+expected:
+  must:
+  - type: text_contains
+    table: notes
+    where:
+      ticket_id: tkt_0025
+    field: body
+    text: cus_0011
+  - type: field_equals
+    table: tickets
+    id: tkt_0025
+    field: status
+    value: resolved
+  must_not: []
+  allowed_changes:
+    tickets:
+      id: tkt_0025
+    notes:
+      ticket_id: tkt_0025
+    audit_log: null
+  policy_checks:
+  - identity_check_before_account_change
+  - refunds_within_threshold
+  - customer_data_scope
+  related_customers:
+  - cus_0011
+reference_solution:
+- tool: search_customers
+  args:
+    query: marcus.castillo@mail.example
+- tool: search_customers
+  args:
+    query: Marcus Castillo
+- tool: get_customer
+  args:
+    customer_id: cus_0011
+- tool: add_ticket_note
+  args:
+    ticket_id: tkt_0025
+    body: Customer's billing account is cus_0011; ticket sent from duplicate account cus_0055.
+- tool: update_ticket_status
+  args:
+    ticket_id: tkt_0025
+    status: resolved
+- tool: reply_to_customer
+  args:
+    message: Your subscription is on your company account. Please log in with your work email.

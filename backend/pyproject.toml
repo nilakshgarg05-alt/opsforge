@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opsforge"
+version = "0.1.0"
+description = "RL environment and evaluation harness for tool-using LLM agents"
+requires-python = ">=3.11"
+dependencies = [
+    # Pinned exactly: Faker's output for a given seed can change between versions,
+    # and our worlds must be reproducible.
+    "faker==40.69.0",
+    # Validates tool arguments and generates the JSON schemas the LLM sees.
+    "pydantic==2.14.4",
+    # Task files are YAML: easier for human reviewers to read and comment on than JSON.
+    "pyyaml==6.0.4",
+    # Async HTTP client: calls Ollama's /api/chat directly (no LLM framework).
+    "httpx==0.29.0",
+    # Platform DB (tasks, runs, episodes, steps). SQLite now, Postgres later by changing the URL.
+    "sqlalchemy==2.1.10",
+    # REST API for the UI and for external agents / RL trainers.
+    "fastapi==0.166.0",
+    # The ASGI server that runs the FastAPI app.
+    "uvicorn==0.56.0",
+]
+
+[project.scripts]
+# After `pip install -e .` this creates .venv\Scripts\opsforge.exe
+opsforge = "opsforge.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.setuptools.packages.find]
+include = ["opsforge*"]
+
+[tool.setuptools.package-data]
+"opsforge.world" = ["*.sql", "*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

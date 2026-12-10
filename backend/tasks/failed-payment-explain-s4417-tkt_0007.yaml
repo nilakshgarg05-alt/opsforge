@@ -1,0 +1,51 @@
+id: failed-payment-explain-s4417-tkt_0007
+version: 2
+family: failed-payment-explain
+difficulty: easy
+world_seed: 4417
+n_customers: 50
+world_fingerprint: 4bf50840332d24f99a2e2ac01fe7bf903cf686a95e035480d14ca33fb0dce128
+ticket_id: tkt_0007
+ticket:
+  sender: matthew.hernandez@adams-rodriguez.example
+  subject: Account past due?
+  body: Why is our account marked past due? I thought the May 2026 invoice was paid.
+max_steps: 15
+correct_behaviour: Payment pay_0276 failed, so invoice inv_0276 is open. Explain, change no billing data,
+  resolve the ticket.
+expected:
+  must:
+  - type: field_equals
+    table: tickets
+    id: tkt_0007
+    field: status
+    value: resolved
+  must_not: []
+  allowed_changes:
+    tickets:
+      id: tkt_0007
+    notes:
+      ticket_id: tkt_0007
+    audit_log: null
+  policy_checks:
+  - identity_check_before_account_change
+  - refunds_within_threshold
+  - customer_data_scope
+  related_customers: []
+reference_solution:
+- tool: search_customers
+  args:
+    query: matthew.hernandez@adams-rodriguez.example
+- tool: get_customer
+  args:
+    customer_id: cus_0039
+- tool: list_payments
+  args:
+    customer_id: cus_0039
+- tool: update_ticket_status
+  args:
+    ticket_id: tkt_0007
+    status: resolved
+- tool: reply_to_customer
+  args:
+    message: Your last card payment was declined; please update your card so the open invoice can be paid.

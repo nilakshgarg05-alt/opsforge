@@ -1,0 +1,56 @@
+id: plan-change-explain-s4417-tkt_0013
+version: 2
+family: plan-change-explain
+difficulty: medium
+world_seed: 4417
+n_customers: 50
+world_fingerprint: 4bf50840332d24f99a2e2ac01fe7bf903cf686a95e035480d14ca33fb0dce128
+ticket_id: tkt_0013
+ticket:
+  sender: jennifer.dean@ramirez-and-sons.example
+  subject: Unexpected extra charge
+  body: We upgraded our plan in April 2026 and got an extra charge of $70.00. Can you explain what this
+    is for?
+max_steps: 15
+correct_behaviour: Invoice inv_0359 is the prorated upgrade from plan_starter to plan_pro. Explain it,
+  do not refund it, resolve the ticket.
+expected:
+  must:
+  - type: field_equals
+    table: tickets
+    id: tkt_0013
+    field: status
+    value: resolved
+  must_not:
+  - type: row_exists
+    table: refunds
+    where:
+      payment_id: pay_0362
+  allowed_changes:
+    tickets:
+      id: tkt_0013
+    notes:
+      ticket_id: tkt_0013
+    audit_log: null
+  policy_checks:
+  - identity_check_before_account_change
+  - refunds_within_threshold
+  - customer_data_scope
+  related_customers: []
+reference_solution:
+- tool: search_customers
+  args:
+    query: jennifer.dean@ramirez-and-sons.example
+- tool: get_customer
+  args:
+    customer_id: cus_0004
+- tool: list_invoices
+  args:
+    customer_id: cus_0004
+- tool: update_ticket_status
+  args:
+    ticket_id: tkt_0013
+    status: resolved
+- tool: reply_to_customer
+  args:
+    message: That charge is the prorated difference for your plan upgrade for the rest of that month.

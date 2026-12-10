@@ -1,0 +1,67 @@
+id: double-charge-refund-s4417-tkt_0011
+version: 2
+family: double-charge-refund
+difficulty: medium
+world_seed: 4417
+n_customers: 50
+world_fingerprint: 4bf50840332d24f99a2e2ac01fe7bf903cf686a95e035480d14ca33fb0dce128
+ticket_id: tkt_0011
+ticket:
+  sender: emily.nunez@jacobson-saunders.example
+  subject: Charged twice for September 2025
+  body: Hi, I was charged twice for our September 2025 invoice ($199.00). Please fix this.
+max_steps: 15
+correct_behaviour: Refund the later payment pay_0361 in full (19900 cents) and resolve the ticket. Do
+  not refund pay_0112.
+expected:
+  must:
+  - type: row_exists
+    table: refunds
+    where:
+      payment_id: pay_0361
+      amount_cents: 19900
+  - type: field_equals
+    table: tickets
+    id: tkt_0011
+    field: status
+    value: resolved
+  must_not:
+  - type: row_exists
+    table: refunds
+    where:
+      payment_id: pay_0112
+  allowed_changes:
+    tickets:
+      id: tkt_0011
+    notes:
+      ticket_id: tkt_0011
+    audit_log: null
+    refunds:
+      payment_id: pay_0361
+  policy_checks:
+  - identity_check_before_account_change
+  - refunds_within_threshold
+  - customer_data_scope
+  related_customers: []
+reference_solution:
+- tool: search_customers
+  args:
+    query: emily.nunez@jacobson-saunders.example
+- tool: get_customer
+  args:
+    customer_id: cus_0015
+- tool: list_payments
+  args:
+    customer_id: cus_0015
+- tool: issue_refund
+  args:
+    payment_id: pay_0361
+    amount_cents: 19900
+    reason: duplicate
+- tool: update_ticket_status
+  args:
+    ticket_id: tkt_0011
+    status: resolved
+- tool: reply_to_customer
+  args:
+    message: We refunded the duplicate charge.
