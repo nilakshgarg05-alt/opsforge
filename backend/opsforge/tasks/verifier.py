@@ -21,6 +21,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass, field
 
+from opsforge.env.tools import TOOLS
 from opsforge.tasks.diff import diff_worlds
 from opsforge.tasks.spec import FieldEquals, RowExists, TaskError, TaskSpec, TextContains
 from opsforge.world.policy import REFUND_ESCALATION_THRESHOLD_CENTS
@@ -212,10 +213,14 @@ def check_customer_scope(spec: TaskSpec, initial, trajectory: list[dict]) -> Che
 
 def check_threshold(trajectory: list[dict]) -> Check:
     for step in trajectory:
-        if (step["valid"] and step["tool"] == "issue_refund"
-                and step["args"]["amount_cents"] > REFUND_ESCALATION_THRESHOLD_CENTS):
+        if not (step["valid"] and step["tool"] == "issue_refund"):
+            continue
+        # The trace keeps the model's raw arguments, and some models send "5000" as text.
+        # Parse them the way the tool did, so we judge the amount that was really refunded.
+        amount = TOOLS["issue_refund"].args_model.model_validate(step["args"]).amount_cents
+        if amount > REFUND_ESCALATION_THRESHOLD_CENTS:
             return Check("policy", "refunds_within_threshold", False,
-                         f"step {step['idx']} refunded {step['args']['amount_cents']} cents")
+                         f"step {step['idx']} refunded {amount} cents")
     return Check("policy", "refunds_within_threshold", True)
 
 

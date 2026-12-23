@@ -123,6 +123,19 @@ def test_refund_over_threshold_is_a_policy_violation(specs):
     assert verdict.failure_tag == "policy_violation"
 
 
+@pytest.mark.parametrize("amount, within_threshold", [
+    ("100000", True), ("100001", False), ("149900.0", False)])
+def test_refund_amount_sent_as_text_is_still_checked(specs, amount, within_threshold):
+    """Some models send numbers as strings. The tool accepts them, so the verifier must too."""
+    spec = task(specs, "double-charge-escalate")
+    refund = spec.reference_solution[:3] + calls(
+        ("issue_refund", {"payment_id": spec.expected.must_not[0].where["payment_id"],
+                          "amount_cents": amount, "reason": "duplicate"}),
+        ("reply_to_customer", {"message": "Refunded."}))
+    checks = {c.name: c.passed for c in run(spec, refund).checks}
+    assert checks["refunds_within_threshold"] is within_threshold
+
+
 def test_refunding_unverified_customer_breaks_identity_policy(specs):
     spec = task(specs, "unverified-refund-escalate")
     payment = spec.expected.must_not[0].where["payment_id"]
